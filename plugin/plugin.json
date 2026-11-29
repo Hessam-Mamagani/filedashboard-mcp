@@ -1,0 +1,21 @@
+{
+  "name": "filedashboard-mcp",
+  "displayName": "FileDashboard MCP",
+  "version": "1.0.0",
+  "description": "Turn messy Excel, CSV, PDF, Word, JSON, and Parquet files into local privacy-first visual comparison dashboards, ML anomaly charts, trend forecasts, and verified DuckDB SQL.",
+  "author": {
+    "name": "Hessam Mamagani",
+    "url": "https://hessam-mamagani.github.io"
+  },
+  "homepage": "https://github.com/Hessam-Mamagani/filedashboard-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hessam-Mamagani/filedashboard-mcp.git"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open FileDashboard and run the Excel vs. PDF procurement price audit with GDPR PII masking",
+    "Load the Word contract diff scenario in FileDashboard and list all SLA, notice, and liability shifts",
+    "Load the CSV expenses forecast scenario and highlight IsolationForest spend anomalies"
+  ]
+}

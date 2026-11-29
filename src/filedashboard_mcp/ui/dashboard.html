@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileDashboard — Local Privacy-First Data &amp; Document Analytics</title>
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #0b1020);
+      --surface: var(--color-background-secondary, #121a2f);
+      --surface-alt: var(--color-background-tertiary, #18233f);
+      --border: var(--color-border-primary, #243256);
+      --text: var(--color-text-primary, #eef3ff);
+      --muted: var(--color-text-secondary, #93a3c7);
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --purple: #a855f7;
+      --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 12px;
+    }
+
+    html[data-theme="light"] {
+      --bg: var(--color-background-primary, #f5f7fc);
+      --surface: var(--color-background-secondary, #ffffff);
+      --surface-alt: var(--color-background-tertiary, #eef2f9);
+      --border: var(--color-border-primary, #d5dfef);
+      --text: var(--color-text-primary, #0f172a);
+      --muted: var(--color-text-secondary, #475569);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.11);
+      --purple: #7c3aed;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 18px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Clean Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid; place-items: center; color: #fff; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & Icon Controls */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
+    .btn-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .icon-btn {
+      appearance: none;
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-toggle button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+    .lang-toggle button[data-active="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .shield-pill {
+      appearance: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      padding: 6px 10px; border-radius: 999px;
+      background: var(--success-soft); border: 1px solid var(--success); color: var(--success);
+      cursor: pointer; white-space: nowrap;
+    }
+    .shield-pill:hover { filter: brightness(1.08); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text); white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+    .badge-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .badge-warning { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+    .badge-accent { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Sample Mode Notice + Compact Action Strip */
+    .sample-bar {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    /* Compact Upload Strip */
+    .upload-strip {
+      border: 1.5px dashed var(--border);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-strip.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .upload-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .upload-left strong { display: block; font-size: 13px; }
+    .upload-left span { font-size: 12px; color: var(--muted); }
+    .upload-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .select-clean {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Simple 3-View Navigation */
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .nav-pills { display: flex; gap: 6px; overflow-x: auto; }
+    .nav-tab {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tab:hover { color: var(--text); background: var(--surface); }
+    .nav-tab[data-active="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kpi-label { font-size: 11px; letter-spacing: 0.03em; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 20px; font-weight: 800; font-family: var(--mono); letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+
+    /* Cards & Grids */
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 920px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+
+    /* Crisp Proportional Diverging Bar Chart (HTML/CSS — never stretches fonts!) */
+    .vbar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .vbar-row {
+      display: grid;
+      grid-template-columns: minmax(130px, 220px) 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .vbar-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .vbar-track {
+      position: relative;
+      height: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .vbar-zero {
+      position: absolute;
+      left: 50%; top: 0; bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+    .vbar-fill {
+      position: absolute;
+      top: 2px; bottom: 2px;
+      border-radius: 4px;
+      transition: width 0.25s ease;
+    }
+    .vbar-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .chart-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+    .chart-svg {
+      width: 100%;
+      max-height: 245px;
+      height: auto;
+      display: block;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      position: sticky; top: 0;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-alt); }
+    .mono { font-family: var(--mono); }
+    .num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+    .pos { color: var(--danger); font-weight: 700; }
+    .neg { color: var(--success); font-weight: 700; }
+
+    /* Clause Diff */
+    .shift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .shift-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--warning);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .diff-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .diff-cols { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) { .diff-cols { grid-template-columns: 1fr 1fr; } }
+    .diff-pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .diff-pane-left { border-left: 3px solid var(--danger); }
+    .diff-pane-right { border-left: 3px solid var(--success); }
+
+    /* Empty / Start Fresh Guided Welcome */
+    .welcome-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .welcome-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .welcome-card h3 { margin: 0; font-size: 13px; font-weight: 700; }
+    .welcome-card p { margin: 0; font-size: 12px; color: var(--muted); flex: 1; }
+
+    /* SQL & Errors */
+    textarea.sql-input {
+      width: 100%;
+      min-height: 84px;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+    .banner-warn {
+      background: var(--warning-soft);
+      border: 1px solid var(--warning);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+    .error-box {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .empty-state { padding: 24px 14px; text-align: center; color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px;
+      background: var(--surface); border: 1px solid var(--accent);
+      color: var(--text); padding: 9px 14px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Minimal Clean Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M14 17.5h7M17.5 14v7"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="wsTitle">FileDashboard</h1>
+          <p id="wsSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="shieldBtn" class="shield-pill" title="Open GDPR / KVKK Privacy Audit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span id="shieldPillText">GDPR / KVKK</span>
+        </button>
+
+        <div class="lang-toggle" role="group" aria-label="Language selector">
+          <button id="langEn" data-active="true">EN</button>
+          <button id="langTr" data-active="false">TR</button>
+        </div>
+
+        <button id="themeToggle" class="icon-btn" aria-label="Toggle theme" title="Toggle theme"></button>
+      </div>
+    </header>
+
+    <!-- Clear Sample Banner (only shown when viewing synthetic sample data) -->
+    <div id="sampleBar" class="sample-bar hidden">
+      <span id="sampleBarText"></span>
+      <button id="btnStartFresh" class="btn"></button>
+    </div>
+
+    <!-- Clean Upload Strip (Web Mode) -->
+    <section id="uploadSection" class="upload-strip">
+      <div class="upload-left">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <div>
+          <strong id="uploadTitle"></strong>
+          <span id="uploadSub"></span>
+        </div>
+      </div>
+      <div class="upload-right">
+        <label class="badge" style="cursor:pointer;" id="lblAddModeWrap">
+          <input id="chkAppend" type="checkbox" style="margin-right:4px;" />
+          <span id="lblAddMode"></span>
+        </label>
+        <select id="scenarioSelect" class="select-clean" aria-label="Sample scenarios">
+          <option value="" id="optSamplePlaceholder"></option>
+          <option value="procurement_audit" id="optSample1"></option>
+          <option value="contract_diff" id="optSample2"></option>
+          <option value="expenses_forecast" id="optSample3"></option>
+        </select>
+        <input id="fileInput" type="file" multiple accept=".csv,.tsv,.xlsx,.xlsm,.json,.jsonl,.parquet,.pdf,.docx,.txt,.md" class="hidden" />
+        <button id="btnPickFiles" class="btn btn-primary"></button>
+      </div>
+    </section>
+
+    <!-- MCP Scenario Picker (shown inside Antigravity / Claude iframe instead of upload strip) -->
+    <section id="mcpBar" class="upload-strip hidden">
+      <div class="upload-left">
+        <span class="badge badge-accent">SEP-1865 MCP App</span>
+        <span id="mcpHint" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <div class="upload-right">
+        <select id="mcpScenarioSelect" class="select-clean" aria-label="Demo scenario">
+          <option value="procurement_audit" id="mcpOpt1"></option>
+          <option value="contract_diff" id="mcpOpt2"></option>
+          <option value="expenses_forecast" id="mcpOpt3"></option>
+        </select>
+        <button id="btnMcpClear" class="btn"></button>
+      </div>
+    </section>
+
+    <!-- Warnings -->
+    <div id="warnBanner" class="banner-warn hidden"></div>
+
+    <!-- Clean 3-View Navigation -->
+    <nav class="nav-bar" role="tablist">
+      <div class="nav-pills">
+        <button class="nav-tab" data-view="dashboard" data-active="true" id="tabDashboard"></button>
+        <button class="nav-tab" data-view="sql" data-active="false" id="tabSql"></button>
+        <button class="nav-tab" data-view="privacy" data-active="false" id="tabPrivacy"></button>
+      </div>
+      <span id="loadedMeta" class="badge"></span>
+    </nav>
+
+    <!-- KPI Strip -->
+    <section id="kpiGrid" class="kpi-grid"></section>
+
+    <!-- VIEW 1: AUTO-ADAPTIVE VISUAL DASHBOARD -->
+    <section id="view-dashboard" class="view-pane stack"></section>
+
+    <!-- VIEW 2: DATA & READ-ONLY SQL -->
+    <section id="view-sql" class="view-pane hidden stack"></section>
+
+    <!-- VIEW 3: PRIVACY SHIELD (GDPR / KVKK) -->
+    <section id="view-privacy" class="view-pane hidden stack"></section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // ---- Full EN / TR Translation Dictionary (zero CSS uppercase hacks for Turkish!) ----
+    const I18N = {
+      en: {
+        subtitle: "Drop Excel, CSV, PDF, or Word files -> instant local charts, comparisons & GDPR/KVKK privacy",
+        sampleBanner: "Viewing built-in synthetic sample data so you can explore the graphs. Drop your own files below or click Clear to start fresh.",
+        clearBtn: "Clear / My Files",
+        uploadTitle: "Drop Excel (.xlsx), CSV, PDF, Word (.docx), JSON, or Parquet files here",
+        uploadSub: "Runs 100% locally. Sensitive emails, IBANs, phones & IDs are masked automatically.",
+        uploadBtn: "Upload My Files",
+        addModeLabel: "Add to current",
+        docCardTitle: "Uploaded Document Overview",
+        docCardSub: "{p} page(s) · {s} section(s) · {c} characters extracted locally",
+        docScannedHint: "This PDF has no selectable text layer (images/exported slides). Upload a text-based PDF, Excel, CSV, or Word file — or install the optional local [ocr] extra to read scanned pages automatically.",
+        docAddSecondHint: "Tip: Tick 'Add to current' and upload a second document to unlock side-by-side clause & numeric comparison.",
+        samplePlaceholder: "Try a sample demo...",
+        sample1: "Sample 1: Excel Orders vs. PDF Quote",
+        sample2: "Sample 2: Word Contract v1 vs. v2",
+        sample3: "Sample 3: 12-Month CSV Forecast + ML",
+        mcpHint: "Ask your AI to analyze local files, or switch a built-in demo:",
+        tabDashboard: "Visual Dashboard",
+        tabSql: "Data & SQL",
+        tabPrivacy: "Privacy Shield (GDPR/KVKK)",
+        shieldZero: "0 PII Leaks",
+        shieldMasked: "{n} Masked Locally",
+        kpiSources: "Loaded Files",
+        kpiRowsSub: "{n} rows mounted in local DuckDB",
+        kpiPii: "Privacy Shield",
+        kpiPiiSub: "{n} unique entities tokenized locally",
+        kpiVariance: "Flagged Price / Value Diffs",
+        kpiVarianceSub: "{d} dropped, {a} new items",
+        kpiImpact: "Estimated Cost Impact",
+        kpiImpactSub: "Avg variance {p}%",
+        kpiAnomalies: "ML Outliers (IsoForest)",
+        kpiAnomaliesSub: "Scanned {n} rows on {col}",
+        kpiDocShifts: "Contract Numeric Shifts",
+        kpiDocShiftsSub: "{s}% text similarity ({m} modified)",
+        recTitle: "Cross-File Comparison Graph",
+        recSub: "Matched {l} vs {r} automatically using fuzzy names ({lk} <-> {rk})",
+        flagThreshold: "Flag >= ",
+        reconcileBtn: "Update",
+        exportCsv: "Export CSV",
+        filterAll: "All",
+        filterFlagged: "Flagged",
+        filterDropped: "Dropped",
+        filterNew: "New",
+        colStatus: "Status",
+        colLeft: "Left Item",
+        colRight: "Matched Right Item",
+        colMatch: "Match",
+        colLeftVal: "Left Value",
+        colRightVal: "Right Value",
+        colDiff: "Diff %",
+        colImpact: "Est. Impact",
+        stFlagged: "FLAGGED",
+        stDropped: "DROPPED",
+        stNew: "NEW",
+        stOk: "OK",
+        anomTitle: "ML Anomaly Detection (IsolationForest)",
+        anomSub: "{c} abnormal record(s) found in {n} rows on {col} (Mean: {m})",
+        sensitivity: "Sensitivity",
+        rescanBtn: "Rescan",
+        colRow: "Row",
+        colEntity: "Item / Entity",
+        colVal: "Value",
+        colReason: "Why Flagged",
+        noAnom: "No high-confidence anomalies detected at this sensitivity.",
+        trendTitle: "Monthly Trend & {h}-Month Forecast",
+        trendSub: "Aggregated on {d} with 95% confidence band",
+        perMonth: "/ month",
+        colPeriod: "Period",
+        colActual: "Actual",
+        colForecast: "Forecast",
+        colBand: "95% Range",
+        docTitle: "Document & Contract Comparison",
+        docSub: "{s}% similarity — {m} modified, {a} added, {r} removed clauses",
+        shiftsBadge: "{n} Key Numeric / SLA Shifts",
+        notPresentLeft: "(Not present in first document)",
+        removedRight: "(Removed in second document)",
+        sqlTitle: "Read-Only DuckDB SQL Sandbox",
+        sqlSub: "Query any loaded Excel, CSV, or PDF table with exact math (writes & disk access blocked).",
+        runSql: "Run SQL",
+        previewBtn: "Preview",
+        schemasTitle: "Loaded Tables & Columns",
+        colColumn: "Column",
+        colRole: "Type",
+        colNulls: "Nulls",
+        colUnique: "Unique",
+        colStats: "Mean / Range",
+        sqlEmpty: "Click Run SQL or any table preview button above to inspect exact rows.",
+        privTitle: "Local GDPR / KVKK Privacy Shield Audit",
+        privSub: "Every sensitive identifier is replaced with a consistent local token before analysis — preserving joins while keeping raw PII off external AIs.",
+        privBadge: "{n} Values Masked Locally",
+        privZero: "No PII patterns detected in the currently loaded files.",
+        colCategory: "Category",
+        colToken: "Local Token",
+        colSource: "Source Location",
+        colFingerprint: "Redacted Preview",
+        welcomeTitle: "Ready for Your Files — 100% Local & Private",
+        welcomeSub: "Upload any mix of files above, or pick one of the 3 guided examples to see how FileDashboard adapts automatically:",
+        w1Title: "1. Compare Spreadsheets & PDFs",
+        w1Desc: "Drop an Excel sheet + a PDF price quote. Automatically matches messy item names and plots price hikes.",
+        w2Title: "2. Compare Two Contracts",
+        w2Desc: "Drop two Word (.docx) or PDF versions. Highlights changed SLA %, notice days, and liability caps.",
+        w3Title: "3. Forecast & Catch Outliers",
+        w3Desc: "Drop a CSV expense/sales log. Flags abnormal spikes with scikit-learn and forecasts the next 3 months.",
+        tryDemoBtn: "Open Example",
+        notices: "Notices:",
+        uploading: "Processing & masking {n} file(s) locally...",
+        uploadDone: "Files loaded with local PII Shield active.",
+        loadingSample: "Loading sample...",
+        clearedMsg: "Workspace cleared. Drop your own files anytime.",
+        rowsBadge: "{t} Table(s) · {d} Doc(s)",
+        meanLine: "Mean",
+        scatterAxis: "Row sequence (hover red dots for details)",
+      },
+      tr: {
+        subtitle: "Excel, CSV, PDF veya Word yükleyin -> anında lokal grafikler, karşılaştırma ve KVKK/GDPR gizliliği",
+        sampleBanner: "Grafikleri keşfetmeniz için yerleşik örnek veri yüklü. Kendi gerçek dosyalarınızı aşağıya bırakın veya Temizle ile sıfırdan başlayın.",
+        clearBtn: "Temizle / Kendi Dosyalarım",
+        uploadTitle: "Excel (.xlsx), CSV, PDF, Word (.docx), JSON veya Parquet dosyalarını buraya bırakın",
+        uploadSub: "Yüzde 100 lokal çalışır. E-posta, IBAN, telefon ve kimlik numaraları otomatik maskelenir.",
+        uploadBtn: "Dosya Yükle",
+        addModeLabel: "Mevcuta ekle",
+        docCardTitle: "Yüklenen Belge Özeti",
+        docCardSub: "{p} sayfa · {s} bölüm · {c} karakter lokal olarak çıkarıldı",
+        docScannedHint: "Bu PDF dosyasında seçilebilir metin katmanı yok (görsel/slayt çıktısı). Metin tabanlı PDF, Excel, CSV veya Word yükleyin — ya da taranmış sayfaları otomatik okumak için opsiyonel lokal [ocr] eklentisini kurun.",
+        docAddSecondHint: "İpucu: İkinci bir belgeyi yan yana karşılaştırmak için 'Mevcuta ekle' seçeneğini işaretleyip yükleyin.",
+        samplePlaceholder: "Örnek senaryo seçin...",
+        sample1: "Örnek 1: Excel Siparişler vs. PDF Teklif",
+        sample2: "Örnek 2: Word Sözleşme v1 vs. v2",
+        sample3: "Örnek 3: 12 Aylık CSV Tahmin + ML",
+        mcpHint: "Yapay zekaya lokal dosyalarınızı analiz ettirin veya hazır bir örnek seçin:",
+        tabDashboard: "Görsel Pano",
+        tabSql: "Veri ve SQL",
+        tabPrivacy: "Gizlilik Kalkanı (KVKK/GDPR)",
+        shieldZero: "0 PII Sızıntısı",
+        shieldMasked: "{n} Veri Lokal Maskelendi",
+        kpiSources: "Yüklenen Dosyalar",
+        kpiRowsSub: "Lokal DuckDB içinde {n} satır",
+        kpiPii: "Gizlilik Kalkanı",
+        kpiPiiSub: "{n} benzersiz veri lokal maskelendi",
+        kpiVariance: "İşaretli Fiyat / Değer Farkı",
+        kpiVarianceSub: "{d} kaldırılan, {a} yeni kalem",
+        kpiImpact: "Tahmini Maliyet Etkisi",
+        kpiImpactSub: "Ortalama fark %{p}",
+        kpiAnomalies: "ML Anomalileri (IsoForest)",
+        kpiAnomaliesSub: "{col} alanında {n} satır tarandı",
+        kpiDocShifts: "Sözleşme Sayısal Değişimleri",
+        kpiDocShiftsSub: "%{s} metin benzerliği ({m} değişiklik)",
+        recTitle: "Dosyalar Arası Karşılaştırma Grafiği",
+        recSub: "{l} ile {r} bulanık isim eşleştirme ile karşılaştırıldı ({lk} <-> {rk})",
+        flagThreshold: "Eşik >= ",
+        reconcileBtn: "Güncelle",
+        exportCsv: "CSV İndir",
+        filterAll: "Tümü",
+        filterFlagged: "İşaretli",
+        filterDropped: "Kaldırılan",
+        filterNew: "Yeni",
+        colStatus: "Durum",
+        colLeft: "Sol Kayıt",
+        colRight: "Eşleşen Sağ Kayıt",
+        colMatch: "Eşleşme",
+        colLeftVal: "Sol Değer",
+        colRightVal: "Sağ Değer",
+        colDiff: "Fark %",
+        colImpact: "Tahmini Etki",
+        stFlagged: "YÜKSEK FARK",
+        stDropped: "KALDIRILDI",
+        stNew: "YENİ",
+        stOk: "NORMAL",
+        anomTitle: "ML Anomali Tespiti (IsolationForest)",
+        anomSub: "{col} sütununda {n} satır içinde {c} anormal kayıt bulundu (Ort: {m})",
+        sensitivity: "Hassasiyet",
+        rescanBtn: "Yeniden Tara",
+        colRow: "Satır",
+        colEntity: "Kalem / Kayıt",
+        colVal: "Değer",
+        colReason: "İşaretlenme Nedeni",
+        noAnom: "Bu hassasiyet düzeyinde yüksek güvenli anomali bulunamadı.",
+        trendTitle: "Aylık Eğilim ve {h} Aylık Tahmin",
+        trendSub: "{d} tarihine göre %95 güven aralığı ile hesaplandı",
+        perMonth: "/ ay",
+        colPeriod: "Dönem",
+        colActual: "Gerçekleşen",
+        colForecast: "Tahmin",
+        colBand: "%95 Aralık",
+        docTitle: "Belge ve Sözleşme Karşılaştırması",
+        docSub: "%{s} benzerlik — {m} değişen, {a} eklenen, {r} çıkarılan madde",
+        shiftsBadge: "{n} Kritik Sayısal / SLA Değişimi",
+        notPresentLeft: "(İlk belgede yer almıyor)",
+        removedRight: "(İkinci belgeden çıkarıldı)",
+        sqlTitle: "Salt-Okunur DuckDB SQL Alanı",
+        sqlSub: "Yüklenen Excel, CSV veya PDF tablolarını kesin matematikle sorgulayın (yazma ve disk erişimi engelli).",
+        runSql: "SQL Çalıştır",
+        previewBtn: "Önizle",
+        schemasTitle: "Yüklü Tablolar ve Sütunlar",
+        colColumn: "Sütun",
+        colRole: "Tip",
+        colNulls: "Boş",
+        colUnique: "Tekil",
+        colStats: "Ort / Aralık",
+        sqlEmpty: "Satırları görmek için yukarıdan SQL Çalıştır veya bir tablo önizleme düğmesine basın.",
+        privTitle: "Lokal KVKK / GDPR Gizlilik Kalkanı Denetimi",
+        privSub: "Tüm hassas veriler analizden önce tutarlı lokal belirteçlerle maskelenir; dış yapay zekaya ham kişisel veri sızmaz.",
+        privBadge: "{n} Veri Lokal Korundu",
+        privZero: "Yüklenen dosyalarda hassas kişisel veri (PII) tespit edilmedi.",
+        colCategory: "Kategori",
+        colToken: "Lokal Belirteç",
+        colSource: "Kaynak Konumu",
+        colFingerprint: "Maskeli Önizleme",
+        welcomeTitle: "Dosyalarınıza Hazır — Yüzde 100 Lokal ve Gizli",
+        welcomeSub: "Yukarıdan kendi dosyalarınızı yükleyin veya FileDashboard'un nasıl otomatik uyum sağladığını görmek için bir örnek açın:",
+        w1Title: "1. Excel ve PDF Karşılaştırın",
+        w1Desc: "Bir Excel listesi ve PDF teklif yükleyin. İsim farklarını otomatik eşleştirir ve fiyat artışlarını grafikler.",
+        w2Title: "2. İki Sözleşmeyi Kıyaslayın",
+        w2Desc: "İki Word (.docx) veya PDF sürümü bırakın. Değişen SLA yüzdelerini, ihbar sürelerini ve tazminat limitlerini çıkarır.",
+        w3Title: "3. Tahmin ve Anomali Yakalayın",
+        w3Desc: "Bir harcama veya satış CSV dosyası yükleyin. scikit-learn ile sıçramaları yakalar ve 3 aylık tahmin üretir.",
+        tryDemoBtn: "Örneği Aç",
+        notices: "Uyarılar:",
+        uploading: "{n} dosya lokal olarak işleniyor ve maskeleniyor...",
+        uploadDone: "Dosyalar KVKK/GDPR gizlilik kalkanıyla yüklendi.",
+        loadingSample: "Örnek yükleniyor...",
+        clearedMsg: "Çalışma alanı temizlendi. Kendi dosyalarınızı yükleyebilirsiniz.",
+        rowsBadge: "{t} Tablo · {d} Belge",
+        meanLine: "Ortalama",
+        scatterAxis: "Satır sırası (detay için kırmızı noktaların üzerine gelin)",
+      },
+    };
+
+    const SUN_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+    const MOON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+    const state = {
+      isMcpHost: window.parent !== window,
+      lang: 'en',
+      theme: 'dark',
+      view: 'dashboard',
+      snapshot: null,
+      reconcileFilter: 'all',
+      varianceThreshold: 8,
+      contamination: 0.05,
+      rpcId: 1,
+      pendingRpc: new Map(),
+      mcpReady: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function t(key, vars) {
+      const dict = I18N[state.lang] || I18N.en;
+      let s = dict[key] ?? I18N.en[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          s = s.replaceAll('{' + k + '}', String(v));
+        }
+      }
+      return s;
+    }
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '-';
+      const locale = state.lang === 'tr' ? 'tr-TR' : 'en-US';
+      return Number(v).toLocaleString(locale, { maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const box = $('toast');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    // ---- Theme Icon Sync ----
+    function setTheme(theme) {
+      state.theme = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      $('themeToggle').innerHTML = state.theme === 'dark' ? SUN_SVG : MOON_SVG;
+      $('themeToggle').title = state.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    }
+
+    function applyHostContext(ctx) {
+      if (!ctx) return;
+      if (ctx.theme === 'light' || ctx.theme === 'dark') setTheme(ctx.theme);
+      if (ctx.locale && String(ctx.locale).toLowerCase().startsWith('tr')) setLang('tr');
+      if (ctx.styles && ctx.styles.variables) {
+        const root = document.documentElement;
+        for (const [k, v] of Object.entries(ctx.styles.variables)) {
+          root.style.setProperty(k, String(v));
+        }
+      }
+    }
+
+    $('themeToggle').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    // ---- Language Switch ----
+    function setLang(lang) {
+      state.lang = lang === 'tr' ? 'tr' : 'en';
+      document.documentElement.lang = state.lang;
+      $('langEn').dataset.active = state.lang === 'en' ? 'true' : 'false';
+      $('langTr').dataset.active = state.lang === 'tr' ? 'true' : 'false';
+      renderStaticLabels();
+      if (state.snapshot) renderAll(state.snapshot);
+    }
+    $('langEn').addEventListener('click', () => setLang('en'));
+    $('langTr').addEventListener('click', () => setLang('tr'));
+
+    function renderStaticLabels() {
+      $('wsSubtitle').textContent = t('subtitle');
+      $('sampleBarText').textContent = t('sampleBanner');
+      $('btnStartFresh').textContent = t('clearBtn');
+      $('uploadTitle').textContent = t('uploadTitle');
+      $('uploadSub').textContent = t('uploadSub');
+      $('btnPickFiles').textContent = t('uploadBtn');
+      if ($('lblAddMode')) $('lblAddMode').textContent = t('addModeLabel');
+      $('optSamplePlaceholder').textContent = t('samplePlaceholder');
+      $('optSample1').textContent = t('sample1');
+      $('optSample2').textContent = t('sample2');
+      $('optSample3').textContent = t('sample3');
+      $('mcpHint').textContent = t('mcpHint');
+      $('mcpOpt1').textContent = t('sample1');
+      $('mcpOpt2').textContent = t('sample2');
+      $('mcpOpt3').textContent = t('sample3');
+      $('btnMcpClear').textContent = t('clearBtn');
+      $('tabDashboard').textContent = t('tabDashboard');
+      $('tabSql').textContent = t('tabSql');
+      $('tabPrivacy').textContent = t('tabPrivacy');
+    }
+
+    // ---- View Switching (Only 3 Clean Views!) ----
+    function openView(name) {
+      state.view = name;
+      document.querySelectorAll('.nav-tab').forEach((b) => {
+        b.dataset.active = b.dataset.view === name ? 'true' : 'false';
+      });
+      document.querySelectorAll('.view-pane').forEach((p) => {
+        p.classList.toggle('hidden', p.id !== 'view-' + name);
+      });
+    }
+    document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => openView(b.dataset.view)));
+    $('shieldBtn').addEventListener('click', () => openView('privacy'));
+
+    // ---- SEP-1865 MCP JSON-RPC Bridge ----
+    function mcpRequest(method, params) {
+      return new Promise((resolve, reject) => {
+        const id = state.rpcId++;
+        state.pendingRpc.set(id, { resolve, reject });
+        window.parent.postMessage({ jsonrpc: '2.0', id, method, params: params || {} }, '*');
+        setTimeout(() => {
+          if (state.pendingRpc.has(id)) {
+            state.pendingRpc.delete(id);
+            reject(new Error('MCP host timeout'));
+          }
+        }, 18000);
+      });
+    }
+
+    function mcpNotify(method, params) {
+      window.parent.postMessage({ jsonrpc: '2.0', method, params: params || {} }, '*');
+    }
+
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+      if (msg.id !== undefined && state.pendingRpc.has(msg.id)) {
+        const { resolve, reject } = state.pendingRpc.get(msg.id);
+        state.pendingRpc.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || 'RPC error'));
+        else resolve(msg.result);
+        return;
+      }
+      if (msg.method === 'ping' && msg.id !== undefined) {
+        window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+        return;
+      }
+      if (msg.method === 'ui/notifications/host-context-changed') {
+        applyHostContext(msg.params);
+        return;
+      }
+      if (msg.method === 'ui/notifications/tool-result') {
+        const sc = msg.params && (msg.params.structuredContent || msg.params.structured_content);
+        if (sc) applySnapshot(sc);
+      }
+    });
+
+    async function initMcpHost() {
+      $('uploadSection').classList.add('hidden');
+      $('mcpBar').classList.remove('hidden');
+      try {
+        const res = await mcpRequest('ui/initialize', {
+          appInfo: { name: 'FileDashboard MCP', version: '0.1.0' },
+          appCapabilities: {},
+          protocolVersion: '2026-01-26',
+        });
+        if (res && res.hostContext) applyHostContext(res.hostContext);
+        mcpNotify('ui/notifications/initialized', {});
+        state.mcpReady = true;
+      } catch {
+        state.isMcpHost = false;
+        $('uploadSection').classList.remove('hidden');
+        $('mcpBar').classList.add('hidden');
+        loadWebSnapshot();
+      }
+    }
+
+    // ---- Dual-Transport Backend Calls ----
+    async function callScenario(name) {
+      if (!name) return;
+      showToast(t('loadingSample'));
+      try {
+        if (state.isMcpHost && state.mcpReady) {
+          const res = await mcpRequest('tools/call', { name: 'app_load_scenario', arguments: { scenario: name } });
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+        } else {
+          const r = await fetch('/api/scenario/' + encodeURIComponent(name), { method: 'POST' });
+          if (!r.ok) throw new Error((await r.json()).detail || 'Error');
+          applySnapshot(await r.json());
+        }
+        openView('dashboard');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function callClear() {
+      try {
+        if (state.isMcpHost && state.mcpReady) {
+          const res = await mcpRequest('tools/call', { name: 'app_clear_workspace', arguments: {} });
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+        } else {
+          const r = await fetch('/api/clear', { method: 'POST' });
+          if (r.ok) applySnapshot(await r.json());
+        }
+        openView('dashboard');
+        showToast(t('clearedMsg'));
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function callReconcile(leftTable, rightTable, thresholdPct) {
+      try {
+        if (state.isMcpHost && state.mcpReady) {
+          const res = await mcpRequest('tools/call', {
+            name: 'app_reconcile',
+            arguments: { left_table: leftTable, right_table: rightTable, variance_flag_pct: thresholdPct },
+          });
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+        } else {
+          const r = await fetch('/api/reconcile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ left_table: leftTable, right_table: rightTable, variance_flag_pct: thresholdPct }),
+          });
+          if (!r.ok) throw new Error((await r.json()).detail || 'Error');
+          applySnapshot(await r.json());
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function callAnomalies(tableName, contamination) {
+      try {
+        if (state.isMcpHost && state.mcpReady) {
+          const res = await mcpRequest('tools/call', {
+            name: 'app_detect_anomalies',
+            arguments: { table_name: tableName, contamination },
+          });
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+        } else {
+          const r = await fetch('/api/anomalies', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ table_name: tableName, contamination }),
+          });
+          if (!r.ok) throw new Error((await r.json()).detail || 'Error');
+          applySnapshot(await r.json());
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function callSql(sqlText) {
+      const errBox = $('sqlErrorBox');
+      if (errBox) errBox.classList.add('hidden');
+      try {
+        if (state.isMcpHost && state.mcpReady) {
+          const res = await mcpRequest('tools/call', { name: 'app_run_sql', arguments: { sql: sqlText } });
+          if (res && res.isError) throw new Error((res.content && res.content[0] && res.content[0].text) || 'SQL blocked');
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+        } else {
+          const r = await fetch('/api/sql', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sql: sqlText }),
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.detail || 'SQL error');
+          applySnapshot(data);
+        }
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+        } else {
+          showToast(err.message);
+        }
+      }
+    }
+
+    async function uploadUserFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const fd = new FormData();
+      for (const f of fileList) fd.append('files', f);
+      const appendMode = $('chkAppend') && $('chkAppend').checked;
+      fd.append('reset', appendMode ? 'false' : 'true');
+      showToast(t('uploading', { n: fileList.length }));
+      try {
+        const r = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Upload failed');
+        applySnapshot(data);
+        openView('dashboard');
+        showToast(t('uploadDone'));
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function loadWebSnapshot() {
+      try {
+        const r = await fetch('/api/snapshot');
+        if (r.ok) applySnapshot(await r.json());
+      } catch {
+        showToast('Backend offline');
+      }
+    }
+
+    // ---- Wire Inputs ----
+    $('scenarioSelect').addEventListener('change', (e) => {
+      if (e.target.value) {
+        callScenario(e.target.value);
+        e.target.value = '';
+      }
+    });
+    $('mcpScenarioSelect').addEventListener('change', (e) => callScenario(e.target.value));
+    $('btnStartFresh').addEventListener('click', callClear);
+    $('btnMcpClear').addEventListener('click', callClear);
+
+    const dz = $('uploadSection');
+    const fi = $('fileInput');
+    $('btnPickFiles').addEventListener('click', () => fi.click());
+    fi.addEventListener('change', () => { uploadUserFiles(fi.files); fi.value = ''; });
+    ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
+    dz.addEventListener('drop', (e) => uploadUserFiles(e.dataTransfer.files));
+
+    // ---- Master Renderer ----
+    function applySnapshot(snap) {
+      state.snapshot = snap;
+      renderAll(snap);
+    }
+
+    function renderAll(snap) {
+      $('wsTitle').textContent = snap.workspace_title || 'FileDashboard';
+      const pii = snap.pii_summary || { total_masked: 0, unique_entities: 0 };
+      $('shieldPillText').textContent = pii.total_masked > 0
+        ? t('shieldMasked', { n: pii.total_masked })
+        : t('shieldZero');
+
+      $('loadedMeta').textContent = t('rowsBadge', {
+        t: (snap.tables || []).length,
+        d: (snap.documents || []).length,
+      });
+
+      // Clearly flag synthetic sample data vs user's own files
+      $('sampleBar').classList.toggle('hidden', !snap.isSample);
+
+      const wb = $('warnBanner');
+      if (snap.warnings && snap.warnings.length) {
+        wb.innerHTML = '<strong>' + esc(t('notices')) + '</strong> ' + snap.warnings.map(esc).join(' | ');
+        wb.classList.remove('hidden');
+      } else {
+        wb.classList.add('hidden');
+      }
+
+      renderKpis(snap);
+      renderDashboard(snap);
+      renderSqlView(snap);
+      renderPrivacyView(snap);
+    }
+
+    function renderKpis(snap) {
+      const grid = $('kpiGrid');
+      if (snap.mode === 'empty') {
+        grid.innerHTML = '';
+        return;
+      }
+      const totalRows = (snap.tables || []).reduce((acc, tb) => acc + (tb.row_count || 0), 0);
+      const pii = snap.pii_summary || { total_masked: 0, unique_entities: 0 };
+      const rec = snap.reconciliation;
+      const an = snap.anomalies;
+      const dd = snap.document_diff;
+
+      const cards = [
+        {
+          label: t('kpiSources'),
+          val: `${(snap.tables || []).length} / ${(snap.documents || []).length}`,
+          sub: t('kpiRowsSub', { n: fmtNum(totalRows) }),
+          color: 'var(--accent)',
+        },
+        {
+          label: t('kpiPii'),
+          val: fmtNum(pii.total_masked),
+          sub: t('kpiPiiSub', { n: pii.unique_entities }),
+          color: 'var(--success)',
+        },
+      ];
+
+      if (rec) {
+        cards.push({
+          label: t('kpiVariance'),
+          val: `${rec.flagged_count} / ${rec.matched_count}`,
+          sub: t('kpiVarianceSub', { d: rec.only_left_count, a: rec.only_right_count }),
+          color: rec.flagged_count > 0 ? 'var(--danger)' : 'var(--success)',
+        });
+        if (rec.total_estimated_impact !== null && rec.total_estimated_impact !== undefined) {
+          const sign = rec.total_estimated_impact >= 0 ? '+' : '';
+          cards.push({
+            label: t('kpiImpact'),
+            val: `${sign}${fmtNum(rec.total_estimated_impact)}`,
+            sub: t('kpiImpactSub', { p: `${rec.avg_variance_pct >= 0 ? '+' : ''}${rec.avg_variance_pct ?? 0}` }),
+            color: rec.total_estimated_impact > 0 ? 'var(--danger)' : 'var(--success)',
+          });
+        }
+      }
+      if (an) {
+        cards.push({
+          label: t('kpiAnomalies'),
+          val: String(an.anomaly_count),
+          sub: t('kpiAnomaliesSub', { n: an.total_rows, col: an.value_column }),
+          color: an.anomaly_count > 0 ? 'var(--warning)' : 'var(--success)',
+        });
+      }
+      if (dd) {
+        cards.push({
+          label: t('kpiDocShifts'),
+          val: String(dd.numeric_changes.length),
+          sub: t('kpiDocShiftsSub', { s: dd.similarity_pct, m: dd.modified_count }),
+          color: 'var(--purple)',
+        });
+      }
+
+      grid.innerHTML = cards
+        .map(
+          (c) => `<div class="kpi">
+            <span class="kpi-label">${esc(c.label)}</span>
+            <span class="kpi-value" style="color:${c.color}">${esc(c.val)}</span>
+            <span class="kpi-sub">${esc(c.sub)}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    // ---- VIEW 1: SMART AUTO-ADAPTIVE DASHBOARD (ONLY SHOWS RELEVANT GRAPHS!) ----
+    function renderDashboard(snap) {
+      const box = $('view-dashboard');
+      if (snap.mode === 'empty') {
+        box.innerHTML = `
+          <div class="card">
+            <h2 class="card-title">${esc(t('welcomeTitle'))}</h2>
+            <p class="card-sub">${esc(t('welcomeSub'))}</p>
+            <div class="welcome-grid">
+              <div class="welcome-card">
+                <h3>${esc(t('w1Title'))}</h3>
+                <p>${esc(t('w1Desc'))}</p>
+                <button class="btn btn-primary" data-welcome-sc="procurement_audit">${esc(t('tryDemoBtn'))}</button>
+              </div>
+              <div class="welcome-card">
+                <h3>${esc(t('w2Title'))}</h3>
+                <p>${esc(t('w2Desc'))}</p>
+                <button class="btn btn-primary" data-welcome-sc="contract_diff">${esc(t('tryDemoBtn'))}</button>
+              </div>
+              <div class="welcome-card">
+                <h3>${esc(t('w3Title'))}</h3>
+                <p>${esc(t('w3Desc'))}</p>
+                <button class="btn btn-primary" data-welcome-sc="expenses_forecast">${esc(t('tryDemoBtn'))}</button>
+              </div>
+            </div>
+          </div>`;
+        box.querySelectorAll('[data-welcome-sc]').forEach((b) => {
+          b.addEventListener('click', () => callScenario(b.dataset.welcomeSc));
+        });
+        return;
+      }
+
+      const sections = [];
+      if (snap.document_diff) sections.push(buildDocDiffCard(snap.document_diff));
+      if (snap.reconciliation) sections.push(buildReconcileCard(snap));
+      if (snap.anomalies || snap.trend) sections.push(buildAnomaliesAndTrendGrid(snap));
+      if (!sections.length && snap.documents && snap.documents.length) {
+        sections.push(buildSingleDocsCard(snap.documents));
+      }
+      if (!sections.length) {
+        sections.push(`<div class="card"><div class="empty-state">${esc(t('sqlEmpty'))}</div></div>`);
+      }
+
+      box.innerHTML = sections.join('');
+      wireDashboardEvents(snap);
+    }
+
+    function buildSingleDocsCard(docs) {
+      return docs
+        .map((d) => {
+          const hasText = d.sections_preview && d.sections_preview.length > 0;
+          const bodyHtml = hasText
+            ? `<div class="stack" style="gap:8px;">
+                ${d.sections_preview.map((s) => `<div class="diff-pane">${esc(s.slice(0, 420))}</div>`).join('')}
+               </div>
+               <p class="card-sub">${esc(t('docAddSecondHint'))}</p>`
+            : `<div class="banner-warn">${esc(t('docScannedHint'))}</div>`;
+          return `<div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">${esc(t('docCardTitle'))}: ${esc(d.source_file)}</h2>
+                <p class="card-sub">${esc(t('docCardSub', { p: d.page_count, s: d.section_count, c: fmtNum(d.char_count) }))}</p>
+              </div>
+              <span class="badge">${esc(d.source_type)}</span>
+            </div>
+            ${bodyHtml}
+          </div>`;
+        })
+        .join('');
+    }
+
+    function buildReconcileCard(snap) {
+      const rec = snap.reconciliation;
+      const tableOptions = (snap.tables || []).map((tb) => tb.table_name);
+      const chartRows = rec.rows.filter((r) => r.diff_pct !== null && r.diff_pct !== undefined).slice(0, 10);
+      const maxAbs = Math.max(15, ...chartRows.map((r) => Math.abs(r.diff_pct)));
+
+      const barsHtml = chartRows
+        .map((r) => {
+          const pct = r.diff_pct;
+          const halfPct = Math.min(48, (Math.abs(pct) / maxAbs) * 48);
+          const leftPos = pct >= 0 ? 50 : 50 - halfPct;
+          const color = pct >= state.varianceThreshold
+            ? 'var(--danger)'
+            : pct <= -state.varianceThreshold
+              ? 'var(--success)'
+              : 'var(--accent)';
+          const pctLabel = (pct > 0 ? '+' : '') + pct.toFixed(1) + '%';
+          return `<div class="vbar-row">
+            <div class="vbar-label" title="${esc(r.left_key)} -> ${esc(r.right_key)}">${esc(r.left_key)}</div>
+            <div class="vbar-track" title="${esc(r.left_key)}: ${fmtNum(r.left_value)} -> ${fmtNum(r.right_value)} (${pctLabel})">
+              <div class="vbar-zero"></div>
+              <div class="vbar-fill" style="left:${leftPos.toFixed(1)}%;width:${Math.max(2, halfPct).toFixed(1)}%;background:${color};"></div>
+            </div>
+            <div class="vbar-val" style="color:${color}">${pctLabel}</div>
+          </div>`;
+        })
+        .join('');
+
+      const filteredRows = rec.rows.filter((r) => state.reconcileFilter === 'all' || r.status === state.reconcileFilter);
+      const statusBadge = (s) => {
+        if (s === 'variance_flagged') return `<span class="badge badge-danger">${esc(t('stFlagged'))}</span>`;
+        if (s === 'only_in_left') return `<span class="badge badge-warning">${esc(t('stDropped'))}</span>`;
+        if (s === 'only_in_right') return `<span class="badge badge-accent">${esc(t('stNew'))}</span>`;
+        return `<span class="badge badge-success">${esc(t('stOk'))}</span>`;
+      };
+
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">${esc(t('recTitle'))}</h2>
+              <p class="card-sub">${esc(t('recSub', { l: rec.left_table, r: rec.right_table, lk: rec.left_key_col, rk: rec.right_key_col }))}</p>
+            </div>
+            <div class="controls">
+              <select id="selLeftTbl" class="select-clean">${tableOptions.map((n) => `<option value="${esc(n)}" ${n === rec.left_table ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+              <span>vs</span>
+              <select id="selRightTbl" class="select-clean">${tableOptions.map((n) => `<option value="${esc(n)}" ${n === rec.right_table ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+              <label style="display:inline-flex;align-items:center;gap:6px;">
+                <span>${esc(t('flagThreshold'))}<strong id="lblVarTh" class="mono">${state.varianceThreshold}%</strong></span>
+                <input id="rngVarTh" type="range" min="2" max="30" step="1" value="${state.varianceThreshold}" />
+              </label>
+              <button id="btnRunRec" class="btn btn-primary">${esc(t('reconcileBtn'))}</button>
+              ${!state.isMcpHost ? `<a href="/api/export/reconciliation.csv" class="btn" style="text-decoration:none;">${esc(t('exportCsv'))}</a>` : ''}
+            </div>
+          </div>
+
+          <div class="vbar-list">${barsHtml}</div>
+
+          <div class="controls">
+            <button class="btn ${state.reconcileFilter === 'all' ? 'btn-active' : ''}" data-rf="all">${esc(t('filterAll'))} (${rec.rows.length})</button>
+            <button class="btn ${state.reconcileFilter === 'variance_flagged' ? 'btn-active' : ''}" data-rf="variance_flagged">${esc(t('filterFlagged'))} (${rec.flagged_count})</button>
+            <button class="btn ${state.reconcileFilter === 'only_in_left' ? 'btn-active' : ''}" data-rf="only_in_left">${esc(t('filterDropped'))} (${rec.only_left_count})</button>
+            <button class="btn ${state.reconcileFilter === 'only_in_right' ? 'btn-active' : ''}" data-rf="only_in_right">${esc(t('filterNew'))} (${rec.only_right_count})</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>${esc(t('colStatus'))}</th>
+                  <th>${esc(t('colLeft'))}</th>
+                  <th>${esc(t('colRight'))}</th>
+                  <th class="num">${esc(t('colMatch'))}</th>
+                  <th class="num">${esc(t('colLeftVal'))}</th>
+                  <th class="num">${esc(t('colRightVal'))}</th>
+                  <th class="num">${esc(t('colDiff'))}</th>
+                  <th class="num">${esc(t('colImpact'))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredRows
+                  .map((r) => {
+                    const cls = r.diff_pct > 0 ? 'pos' : r.diff_pct < 0 ? 'neg' : '';
+                    const pct = r.diff_pct !== null && r.diff_pct !== undefined ? `${r.diff_pct > 0 ? '+' : ''}${r.diff_pct.toFixed(1)}%` : '-';
+                    const imp = r.estimated_impact !== null && r.estimated_impact !== undefined ? `${r.estimated_impact > 0 ? '+' : ''}${fmtNum(r.estimated_impact)}` : '-';
+                    return `<tr>
+                      <td>${statusBadge(r.status)}</td>
+                      <td>${esc(r.left_key)}</td>
+                      <td>${esc(r.right_key || '-')}</td>
+                      <td class="num">${r.match_score ? r.match_score.toFixed(0) + '%' : '-'}</td>
+                      <td class="num">${fmtNum(r.left_value)}</td>
+                      <td class="num">${fmtNum(r.right_value)}</td>
+                      <td class="num ${cls}">${pct}</td>
+                      <td class="num ${cls}">${imp}</td>
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function buildAnomaliesAndTrendGrid(snap) {
+      const an = snap.anomalies;
+      const tr = snap.trend;
+      const numTables = (snap.tables || []).filter((tb) => tb.row_count >= 6);
+      let anomHtml = '';
+      let trendHtml = '';
+
+      if (an) {
+        const pts = an.points || [];
+        const maxX = Math.max(1, ...pts.map((p) => p.row_index));
+        const minY = Math.min(...pts.map((p) => p.value));
+        const maxY = Math.max(...pts.map((p) => p.value));
+        const spanY = Math.max(1e-6, maxY - minY);
+        const padL = 62, padR = 16, padT = 18, padB = 28, W = 560, H = 220;
+        const mapX = (rx) => padL + ((rx - 1) / Math.max(1, maxX - 1)) * (W - padL - padR);
+        const mapY = (v) => H - padB - ((v - minY) / spanY) * (H - padT - padB);
+        const meanY = mapY(an.mean);
+
+        const dots = pts
+          .map((p) => {
+            const cx = mapX(p.row_index).toFixed(1);
+            const cy = mapY(p.value).toFixed(1);
+            if (p.is_anomaly) {
+              return `<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--danger)" opacity="0.22"/>
+                      <circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--danger)" stroke="#fff" stroke-width="1">
+                        <title>#${p.row_index} (${esc(p.label)}): ${fmtNum(p.value)} — ${esc(p.reason)}</title>
+                      </circle>`;
+            }
+            return `<circle cx="${cx}" cy="${cy}" r="2.8" fill="var(--accent)" opacity="0.65">
+                      <title>#${p.row_index} (${esc(p.label)}): ${fmtNum(p.value)}</title>
+                    </circle>`;
+          })
+          .join('');
+
+        const flagged = pts.filter((p) => p.is_anomaly);
+        anomHtml = `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">${esc(t('anomTitle'))}</h2>
+                <p class="card-sub">${esc(t('anomSub', { c: an.anomaly_count, n: an.total_rows, col: an.value_column, m: fmtNum(an.mean) }))}</p>
+              </div>
+              <div class="controls">
+                <select id="selAnomTbl" class="select-clean">${numTables.map((tb) => `<option value="${esc(tb.table_name)}" ${tb.table_name === an.table_name ? 'selected' : ''}>${esc(tb.table_name)}</option>`).join('')}</select>
+                <label style="display:inline-flex;align-items:center;gap:5px;">
+                  <span>${esc(t('sensitivity'))} <strong id="lblContam" class="mono">${Math.round(state.contamination * 100)}%</strong></span>
+                  <input id="rngContam" type="range" min="2" max="15" step="1" value="${Math.round(state.contamination * 100)}" />
+                </label>
+                <button id="btnScanAnom" class="btn btn-primary">${esc(t('rescanBtn'))}</button>
+              </div>
+            </div>
+            <div class="chart-box">
+              <svg viewBox="0 0 ${W} ${H}" class="chart-svg">
+                <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--border)" />
+                <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--border)" />
+                <line x1="${padL}" y1="${meanY.toFixed(1)}" x2="${W - padR}" y2="${meanY.toFixed(1)}" stroke="var(--warning)" stroke-dasharray="4 3" />
+                <text x="${padL + 6}" y="${Math.max(14, meanY - 5).toFixed(1)}" font-size="11" fill="var(--warning)">${esc(t('meanLine'))} ${fmtNum(an.mean)}</text>
+                <text x="6" y="${padT + 8}" font-size="11" fill="var(--muted)">${fmtNum(maxY)}</text>
+                <text x="6" y="${H - padB}" font-size="11" fill="var(--muted)">${fmtNum(minY)}</text>
+                <text x="${W / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(t('scatterAxis'))}</text>
+                ${dots}
+              </svg>
+            </div>
+            <div class="table-wrap" style="max-height:190px;">
+              <table>
+                <thead><tr><th>${esc(t('colRow'))}</th><th>${esc(t('colEntity'))}</th><th class="num">${esc(t('colVal'))}</th><th>${esc(t('colReason'))}</th></tr></thead>
+                <tbody>
+                  ${
+                    flagged.length
+                      ? flagged
+                          .map((p) => `<tr><td class="mono">#${p.row_index}</td><td>${esc(p.label)}</td><td class="num pos">${fmtNum(p.value)}</td><td>${esc(p.reason)}</td></tr>`)
+                          .join('')
+                      : `<tr><td colspan="4" class="empty-state">${esc(t('noAnom'))}</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      if (tr && tr.points && tr.points.length) {
+        const pts = tr.points;
+        const allVals = pts.flatMap((p) => [p.actual, p.forecast, p.lower_bound, p.upper_bound]).filter((v) => v !== null && v !== undefined);
+        const minY = Math.min(...allVals) * 0.9;
+        const maxY = Math.max(...allVals) * 1.06;
+        const spanY = Math.max(1e-6, maxY - minY);
+        const padL = 66, padR = 18, padT = 18, padB = 34, W = 560, H = 220;
+        const mapX = (i) => padL + (i / Math.max(1, pts.length - 1)) * (W - padL - padR);
+        const mapY = (v) => H - padB - ((v - minY) / spanY) * (H - padT - padB);
+
+        const actualPts = pts.map((p, i) => (p.actual !== null ? `${mapX(i).toFixed(1)},${mapY(p.actual).toFixed(1)}` : null)).filter(Boolean);
+        const lastActualIdx = pts.reduce((acc, p, i) => (p.actual !== null ? i : acc), 0);
+        const fcPts = [];
+        const upperPoly = [];
+        const lowerPoly = [];
+        if (pts[lastActualIdx] && pts[lastActualIdx].actual !== null) {
+          const anchor = `${mapX(lastActualIdx).toFixed(1)},${mapY(pts[lastActualIdx].actual).toFixed(1)}`;
+          fcPts.push(anchor);
+          upperPoly.push(anchor);
+          lowerPoly.unshift(anchor);
+        }
+        pts.forEach((p, i) => {
+          if (p.forecast !== null) {
+            fcPts.push(`${mapX(i).toFixed(1)},${mapY(p.forecast).toFixed(1)}`);
+            upperPoly.push(`${mapX(i).toFixed(1)},${mapY(p.upper_bound).toFixed(1)}`);
+            lowerPoly.unshift(`${mapX(i).toFixed(1)},${mapY(p.lower_bound).toFixed(1)}`);
+          }
+        });
+
+        const xTicks = pts
+          .map((p, i) => (i % Math.max(1, Math.floor(pts.length / 5)) === 0 || i === pts.length - 1 ? `<text x="${mapX(i).toFixed(1)}" y="${H - 10}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(p.period)}</text>` : ''))
+          .join('');
+        const slopeCls = tr.slope_pct_per_period >= 0 ? 'badge-warning' : 'badge-success';
+
+        trendHtml = `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">${esc(t('trendTitle', { h: tr.forecast_horizon }))}</h2>
+                <p class="card-sub">${esc(t('trendSub', { d: tr.date_column }))}</p>
+              </div>
+              <span class="badge ${slopeCls}">${tr.slope_pct_per_period >= 0 ? '+' : ''}${tr.slope_pct_per_period}% ${esc(t('perMonth'))}</span>
+            </div>
+            <div class="chart-box">
+              <svg viewBox="0 0 ${W} ${H}" class="chart-svg">
+                <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--border)" />
+                <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--border)" />
+                <text x="6" y="${padT + 8}" font-size="11" fill="var(--muted)">${fmtNum(maxY)}</text>
+                <text x="6" y="${H - padB}" font-size="11" fill="var(--muted)">${fmtNum(minY)}</text>
+                ${upperPoly.length > 1 ? `<polygon points="${upperPoly.concat(lowerPoly).join(' ')}" fill="var(--purple)" opacity="0.20" />` : ''}
+                <polyline points="${actualPts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+                ${fcPts.length > 1 ? `<polyline points="${fcPts.join(' ')}" fill="none" stroke="var(--purple)" stroke-width="2.5" stroke-dasharray="6 4" />` : ''}
+                ${pts.map((p, i) => {
+                  const v = p.actual !== null ? p.actual : p.forecast;
+                  const col = p.actual !== null ? 'var(--accent)' : 'var(--purple)';
+                  return `<circle cx="${mapX(i).toFixed(1)}" cy="${mapY(v).toFixed(1)}" r="3.5" fill="${col}"><title>${esc(p.period)}: ${fmtNum(v)}</title></circle>`;
+                }).join('')}
+                ${xTicks}
+              </svg>
+            </div>
+            <div class="table-wrap" style="max-height:190px;">
+              <table>
+                <thead><tr><th>${esc(t('colPeriod'))}</th><th class="num">${esc(t('colActual'))}</th><th class="num">${esc(t('colForecast'))}</th><th class="num">${esc(t('colBand'))}</th></tr></thead>
+                <tbody>
+                  ${pts
+                    .slice(-7)
+                    .map(
+                      (p) => `<tr>
+                        <td class="mono">${esc(p.period)}</td>
+                        <td class="num">${fmtNum(p.actual)}</td>
+                        <td class="num" style="color:var(--purple);font-weight:700;">${fmtNum(p.forecast)}</td>
+                        <td class="num mono">${p.lower_bound !== null ? `${fmtNum(p.lower_bound)} – ${fmtNum(p.upper_bound)}` : '-'}</td>
+                      </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      if (anomHtml && trendHtml) return `<div class="grid-2">${anomHtml}${trendHtml}</div>`;
+      return anomHtml || trendHtml;
+    }
+
+    function buildDocDiffCard(dd) {
+      const shifts = dd.numeric_changes || [];
+      const clauses = dd.clause_changes || [];
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">${esc(t('docTitle'))}: ${esc(dd.left_doc)} vs ${esc(dd.right_doc)}</h2>
+              <p class="card-sub">${esc(t('docSub', { s: dd.similarity_pct, m: dd.modified_count, a: dd.added_count, r: dd.removed_count }))}</p>
+            </div>
+            <span class="badge badge-warning">${esc(t('shiftsBadge', { n: shifts.length }))}</span>
+          </div>
+
+          ${
+            shifts.length
+              ? `<div class="shift-grid">
+                  ${shifts
+                    .map(
+                      (nc) => `<div class="shift-card">
+                        <span class="badge badge-warning" style="align-self:flex-start;">${esc(nc.category)}</span>
+                        <strong style="font-size:12px;">${esc(nc.context)}</strong>
+                        <div class="mono" style="font-size:13px;">
+                          <span style="color:var(--muted);text-decoration:line-through;">${esc(nc.left_value)}</span>
+                          <span style="margin:0 6px;">&rarr;</span>
+                          <span style="color:var(--danger);font-weight:800;">${esc(nc.right_value)}</span>
+                        </div>
+                      </div>`
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+
+          <div class="stack" style="gap:10px;">
+            ${clauses
+              .map((c) => {
+                const badgeCls = c.status === 'added' ? 'badge-accent' : c.status === 'removed' ? 'badge-danger' : 'badge-warning';
+                return `<div class="diff-item">
+                  <div class="card-head">
+                    <strong>${esc(c.section_hint)}</strong>
+                    <span class="badge ${badgeCls}">${esc(c.status)}${c.similarity ? ' · ' + c.similarity + '%' : ''}</span>
+                  </div>
+                  <div class="diff-cols">
+                    <div class="diff-pane diff-pane-left">
+                      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;">${esc(dd.left_doc)}</div>
+                      ${esc(c.left_text || t('notPresentLeft'))}
+                    </div>
+                    <div class="diff-pane diff-pane-right">
+                      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;">${esc(dd.right_doc)}</div>
+                      ${esc(c.right_text || t('removedRight'))}
+                    </div>
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>
+        </div>`;
+    }
+
+    function wireDashboardEvents(snap) {
+      if (snap.reconciliation) {
+        const rng = $('rngVarTh');
+        if (rng) {
+          rng.addEventListener('input', (e) => {
+            state.varianceThreshold = Number(e.target.value);
+            $('lblVarTh').textContent = state.varianceThreshold + '%';
+          });
+        }
+        const btn = $('btnRunRec');
+        if (btn) {
+          btn.addEventListener('click', () => callReconcile($('selLeftTbl').value, $('selRightTbl').value, state.varianceThreshold));
+        }
+        $('view-dashboard').querySelectorAll('[data-rf]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.reconcileFilter = b.dataset.rf;
+            renderDashboard(state.snapshot);
+          });
+        });
+      }
+      if (snap.anomalies) {
+        const rngC = $('rngContam');
+        if (rngC) {
+          rngC.addEventListener('input', (e) => {
+            state.contamination = Number(e.target.value) / 100;
+            $('lblContam').textContent = e.target.value + '%';
+          });
+        }
+        const btnA = $('btnScanAnom');
+        if (btnA) {
+          btnA.addEventListener('click', () => callAnomalies($('selAnomTbl').value, state.contamination));
+        }
+      }
+    }
+
+    // ---- VIEW 2: DATA & READ-ONLY SQL ----
+    function renderSqlView(snap) {
+      const box = $('view-sql');
+      const tables = snap.tables || [];
+      const firstTable = tables[0] ? tables[0].table_name : '';
+      const defaultSql = (snap.last_sql && snap.last_sql.sql) || (firstTable ? `SELECT * FROM "${firstTable}" LIMIT 15;` : 'SHOW TABLES;');
+      const sqlRes = snap.last_sql;
+
+      const resHtml = sqlRes
+        ? `<div class="card-head">
+            <span class="badge badge-success">${sqlRes.row_count} row(s) · ${sqlRes.elapsed_ms}ms</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>${sqlRes.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+              <tbody>${sqlRes.rows.map((r) => `<tr>${sqlRes.columns.map((c) => `<td class="mono">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          </div>`
+        : `<div class="empty-state">${esc(t('sqlEmpty'))}</div>`;
+
+      box.innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">${esc(t('sqlTitle'))}</h2>
+                <p class="card-sub">${esc(t('sqlSub'))}</p>
+              </div>
+              <button id="btnRunSql" class="btn btn-primary">${esc(t('runSql'))}</button>
+            </div>
+            <div class="controls">
+              ${tables.map((tb) => `<button class="btn" data-quick-sql='SELECT * FROM "${esc(tb.table_name)}" LIMIT 20;'>${esc(t('previewBtn'))}: ${esc(tb.table_name)}</button>`).join('')}
+              ${firstTable ? `<button class="btn" data-quick-sql='SUMMARIZE "${esc(firstTable)}";'>SUMMARIZE ${esc(firstTable)}</button>` : ''}
+            </div>
+            <textarea id="sqlInput" class="sql-input">${esc(defaultSql)}</textarea>
+            <div id="sqlErrorBox" class="error-box hidden"></div>
+            ${resHtml}
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">${esc(t('schemasTitle'))}</h2>
+            ${
+              tables.length
+                ? tables
+                    .map(
+                      (tb) => `<div class="diff-item">
+                        <div class="card-head">
+                          <strong class="mono">${esc(tb.table_name)}</strong>
+                          <span class="badge">${esc(tb.source_type)} · ${tb.row_count} x ${tb.column_count}</span>
+                        </div>
+                        <div class="table-wrap" style="max-height:190px;">
+                          <table>
+                            <thead><tr><th>${esc(t('colColumn'))}</th><th>${esc(t('colRole'))}</th><th class="num">${esc(t('colNulls'))}</th><th class="num">${esc(t('colUnique'))}</th><th class="num">${esc(t('colStats'))}</th></tr></thead>
+                            <tbody>
+                              ${tb.columns
+                                .map(
+                                  (c) => `<tr>
+                                    <td class="mono">${esc(c.name)}</td>
+                                    <td><span class="badge">${esc(c.role)}</span></td>
+                                    <td class="num">${c.null_count}</td>
+                                    <td class="num">${c.unique_count}</td>
+                                    <td class="num mono">${c.mean_value !== null ? fmtNum(c.mean_value) : c.min_value ? `${esc(c.min_value)}..${esc(c.max_value)}` : '-'}</td>
+                                  </tr>`
+                                )
+                                .join('')}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>`
+                    )
+                    .join('')
+                : `<div class="empty-state">${esc(t('sqlEmpty'))}</div>`
+            }
+          </div>
+        </div>`;
+
+      $('btnRunSql').addEventListener('click', () => callSql($('sqlInput').value));
+      $('sqlInput').addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          callSql($('sqlInput').value);
+        }
+      });
+      box.querySelectorAll('[data-quick-sql]').forEach((b) => {
+        b.addEventListener('click', () => {
+          $('sqlInput').value = b.dataset.quickSql;
+          callSql(b.dataset.quickSql);
+        });
+      });
+    }
+
+    // ---- VIEW 3: PRIVACY SHIELD (GDPR / KVKK) ----
+    function renderPrivacyView(snap) {
+      const box = $('view-privacy');
+      const pii = snap.pii_summary || { total_masked: 0, by_category: {}, samples: [] };
+      const cats = Object.entries(pii.by_category || {});
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">${esc(t('privTitle'))}</h2>
+              <p class="card-sub">${esc(t('privSub'))}</p>
+            </div>
+            <span class="badge badge-success">${esc(t('privBadge', { n: pii.total_masked }))}</span>
+          </div>
+
+          <div class="kpi-grid">
+            ${
+              cats.length
+                ? cats
+                    .map(
+                      ([cat, cnt]) => `<div class="kpi">
+                        <span class="kpi-label">${esc(cat)}</span>
+                        <span class="kpi-value" style="color:var(--success)">${cnt}</span>
+                      </div>`
+                    )
+                    .join('')
+                : `<div class="empty-state">${esc(t('privZero'))}</div>`
+            }
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>${esc(t('colCategory'))}</th><th>${esc(t('colToken'))}</th><th>${esc(t('colSource'))}</th><th>${esc(t('colFingerprint'))}</th></tr></thead>
+              <tbody>
+                ${
+                  pii.samples && pii.samples.length
+                    ? pii.samples
+                        .map(
+                          (s) => `<tr>
+                            <td><span class="badge badge-success">${esc(s.category)}</span></td>
+                            <td class="mono">${esc(s.token)}</td>
+                            <td class="mono">${esc(s.column_or_source)}</td>
+                            <td class="mono">${esc(s.masked_preview)}</td>
+                          </tr>`
+                        )
+                        .join('')
+                    : `<tr><td colspan="4" class="empty-state">${esc(t('privZero'))}</td></tr>`
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // ---- Bootstrap ----
+    setTheme('dark');
+    renderStaticLabels();
+    if (state.isMcpHost) {
+      initMcpHost();
+    } else {
+      loadWebSnapshot();
+    }
+  </script>
+</body>
+</html>

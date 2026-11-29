@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "filedashboard": {
+      "command": "uvx",
+      "args": ["filedashboard-mcp"]
+    }
+  }
+}
