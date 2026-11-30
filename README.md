@@ -2,6 +2,8 @@
 
 # FileDashboard MCP
 
+[![Glama MCP Server](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp/badge)](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp)
+
 Privacy-first Python **SEP-1865 MCP App** and local web dashboard that turns messy **Excel, CSV, JSON, Parquet, PDF, Word (`.docx`), and TXT/MD** files into interactive visual comparison dashboards, ML anomaly plots, trend forecasts, and strictly read-only **DuckDB SQL** — with automatic local **GDPR / KVKK PII masking** so sensitive data never leaves your machine.
 
 ## Key Capabilities
