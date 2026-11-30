@@ -5,13 +5,20 @@ on:
     branches: ["Publish"]
   workflow_dispatch:
 
+concurrency:
+  group: publish-filedashboard-mcp
+  cancel-in-progress: false
+
 permissions:
   contents: write
   id-token: write
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/Publish'
+    if: >-
+      github.ref == 'refs/heads/Publish' &&
+      (github.event_name == 'workflow_dispatch' ||
+       !startsWith(github.event.head_commit.message, 'chore(release):'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,19 +47,22 @@ jobs:
 
       - name: Validate server.json with mcp-publisher
         run: |
-          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" -o mcp-publisher.tar.gz
-          tar -xzf mcp-publisher.tar.gz mcp-publisher
-          chmod +x mcp-publisher
-          ./mcp-publisher validate
+          set -euo pipefail
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
+            | tar -xz -C "${RUNNER_TEMP}" mcp-publisher
+          chmod +x "${RUNNER_TEMP}/mcp-publisher"
+          "${RUNNER_TEMP}/mcp-publisher" validate
 
       - name: Publish to PyPI via Trusted Publishing (OIDC)
         uses: pypa/gh-action-pypi-publish@release/v1
 
       - name: Wait for PyPI package propagation
         run: |
+          set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
-          for i in $(seq 1 24); do
+          for i in $(seq 1 30); do
             LIVE=$(curl -sS https://pypi.org/pypi/filedashboard-mcp/json | python3 -c "import sys,json; print(json.load(sys.stdin)['info']['version'])" || true)
+            echo "Attempt $i: PyPI version=$LIVE (target=$VER)"
             if [ "$LIVE" = "$VER" ]; then
               echo "PyPI propagated v${VER}"
               exit 0
@@ -64,16 +74,18 @@ jobs:
 
       - name: Publish to Official MCP Registry via GitHub OIDC
         run: |
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          set -euo pipefail
+          "${RUNNER_TEMP}/mcp-publisher" login github-oidc
+          "${RUNNER_TEMP}/mcp-publisher" publish
 
       - name: Commit version bump, tag, and create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           VER="${{ steps.ver.outputs.version }}"
-          git config user.name "Hessam Mamagani"
-          git config user.email "hessam.mamagani@gmail.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add pyproject.toml src/filedashboard_mcp/__init__.py src/filedashboard_mcp/web.py server.json plugin/plugin.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): v${VER} [skip ci]"
@@ -82,6 +94,7 @@ jobs:
           git tag -f "v${VER}"
           git push origin "v${VER}" --force
           gh release create "v${VER}" --title "FileDashboard MCP v${VER}" --generate-notes || true
+          git fetch origin main
           if git merge-base --is-ancestor origin/main HEAD; then
-            git push origin HEAD:main
+            git push origin HEAD:refs/heads/main
           fi

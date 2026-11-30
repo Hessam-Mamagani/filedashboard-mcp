@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import Field
 
 from . import __version__
 
@@ -155,9 +156,15 @@ def dashboard_app_html() -> str:
     name="open_file_dashboard",
     title="FileDashboard",
     description=(
-        "Open the interactive FileDashboard visual cockpit. Optionally provide local file paths "
-        "(Excel, CSV, JSON, Parquet, PDF, Word, TXT/MD) or pick a built-in demo scenario "
-        "('procurement_audit', 'contract_diff', 'expenses_forecast')."
+        "Launch the interactive SEP-1865 FileDashboard visual cockpit UI for a human user needing an "
+        "all-in-one visual exploration workspace or a built-in demo scenario ('procurement_audit', "
+        "'contract_diff', 'expenses_forecast'). Use ONLY when the user explicitly asks to open the "
+        "visual dashboard or view a demo; do NOT call this for automated file loading or targeted "
+        "single-purpose analyses — use ingest_workspace_files to mount user files, then "
+        "reconcile_cross_files, detect_data_anomalies, query_workspace_sql, or compare_documents. "
+        "Strictly read-only on disk (applies local GDPR/KVKK PII masking). Returns a text summary "
+        "plus structured DashboardSnapshot (mode, workspace_title, pii_summary, tables, documents, "
+        "reconciliation, anomalies, trend, document_diff, warnings, isSample)."
     ),
     annotations=ToolAnnotations(
         title="FileDashboard Visual Cockpit",
@@ -169,8 +176,24 @@ def dashboard_app_html() -> str:
     meta=PANE_META,
 )
 def open_file_dashboard(
-    scenario: str | None = None,
-    file_paths: list[str] | None = None,
+    scenario: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Optional built-in demo dataset to preload: 'procurement_audit', "
+                "'contract_diff', or 'expenses_forecast'. Ignored when file_paths is provided."
+            )
+        ),
+    ] = None,
+    file_paths: Annotated[
+        list[str] | None,
+        Field(
+            description=(
+                "Optional list of local file paths (CSV, TSV, Excel, JSON, Parquet, PDF, Word, "
+                "TXT/MD) to ingest read-only when opening the visual cockpit."
+            )
+        ),
+    ] = None,
 ) -> CallToolResult:
     eng = _raw_engine()
     if file_paths:
@@ -197,9 +220,14 @@ def open_file_dashboard(
     name="ingest_workspace_files",
     title="Ingest Local Files with PII Shield",
     description=(
-        "Load one or more local CSV, Excel (.xlsx), JSON, Parquet, PDF, Word (.docx), or TXT/MD files "
-        "into the local DuckDB workspace with automatic GDPR/KVKK PII masking, then auto-run "
-        "reconciliation, IsolationForest anomalies, trend forecast, and document diff."
+        "Run first in a programmatic workflow (before reconcile_cross_files, detect_data_anomalies, "
+        "query_workspace_sql, or compare_documents) and prefer over open_file_dashboard whenever "
+        "loading local files without explicitly launching the visual cockpit UI. Reads local CSV, "
+        "TSV, Excel (.xlsx), JSON, Parquet, PDF, Word (.docx), or TXT/MD files strictly read-only "
+        "into the in-memory DuckDB workspace with automatic local GDPR/KVKK PII masking, then "
+        "computes initial reconciliation, IsolationForest anomalies, trend forecast, and document "
+        "diff. Returns ingestion timing plus structured DashboardSnapshot (tables, documents, "
+        "pii_summary, reconciliation, anomalies, trend, document_diff, warnings)."
     ),
     annotations=ToolAnnotations(
         title="Ingest Local Files with PII Shield",
@@ -211,8 +239,24 @@ def open_file_dashboard(
     meta=INLINE_META,
 )
 def ingest_workspace_files(
-    file_paths: list[str],
-    reset_workspace: bool = True,
+    file_paths: Annotated[
+        list[str],
+        Field(
+            description=(
+                "One or more local file paths (CSV, TSV, .xlsx, JSON, Parquet, PDF, .docx, "
+                "TXT/MD) to ingest into the in-memory DuckDB workspace."
+            )
+        ),
+    ],
+    reset_workspace: Annotated[
+        bool,
+        Field(
+            description=(
+                "When True (default), clears previously mounted tables and documents before "
+                "loading; set False to append files into the active workspace."
+            )
+        ),
+    ] = True,
 ) -> CallToolResult:
     eng = _raw_engine()
     res = eng.ingest_paths(file_paths, reset_workspace=reset_workspace, title="Custom Workspace Audit")
@@ -228,8 +272,15 @@ def ingest_workspace_files(
     name="reconcile_cross_files",
     title="Fuzzy Reconcile Two Tables",
     description=(
-        "Match rows across any two mounted tables (including PDF tables vs. Excel sheets) using "
-        "RapidFuzz fuzzy entity normalization, computing exact value variances and flagged jumps."
+        "Prefer this focused tool over open_file_dashboard whenever you only need to match rows "
+        "and quantify numeric variances across two already-mounted tables (call "
+        "ingest_workspace_files first if user files are not loaded; do not use for prose/contract "
+        "comparison — use compare_documents instead). Uses RapidFuzz entity normalization across "
+        "left_table and right_table (including PDF tables vs. Excel sheets), auto-detecting key "
+        "and value columns if omitted and flagging percentage variances >= variance_flag_pct. "
+        "Strictly read-only; returns variance summary plus structured DashboardSnapshot with "
+        "reconciliation (matched_count, flagged_count, only_left_count, only_right_count, "
+        "total_estimated_impact, rows)."
     ),
     annotations=ToolAnnotations(
         title="Fuzzy Reconcile Two Tables",
@@ -241,13 +292,34 @@ def ingest_workspace_files(
     meta=INLINE_META,
 )
 def reconcile_cross_files(
-    left_table: str,
-    right_table: str,
-    left_key_col: str | None = None,
-    right_key_col: str | None = None,
-    left_value_col: str | None = None,
-    right_value_col: str | None = None,
-    variance_flag_pct: float = 8.0,
+    left_table: Annotated[
+        str,
+        Field(description="Exact name of the baseline mounted table in DuckDB."),
+    ],
+    right_table: Annotated[
+        str,
+        Field(description="Exact name of the comparison mounted table in DuckDB."),
+    ],
+    left_key_col: Annotated[
+        str | None,
+        Field(description="Optional join/entity key column in left_table (auto-detected if omitted)."),
+    ] = None,
+    right_key_col: Annotated[
+        str | None,
+        Field(description="Optional join/entity key column in right_table (auto-detected if omitted)."),
+    ] = None,
+    left_value_col: Annotated[
+        str | None,
+        Field(description="Optional numeric metric column in left_table (auto-detected if omitted)."),
+    ] = None,
+    right_value_col: Annotated[
+        str | None,
+        Field(description="Optional numeric metric column in right_table (auto-detected if omitted)."),
+    ] = None,
+    variance_flag_pct: Annotated[
+        float,
+        Field(description="Percentage difference threshold to flag a row variance (default: 8.0)."),
+    ] = 8.0,
 ) -> CallToolResult:
     eng = get_engine()
     rec = eng.reconcile_tables(
@@ -279,8 +351,13 @@ def reconcile_cross_files(
     name="detect_data_anomalies",
     title="Detect ML Anomalies (IsolationForest)",
     description=(
-        "Run scikit-learn IsolationForest outlier detection on a mounted table's numeric column "
-        "to catch abnormal prices, duplicate spikes, or unexpected operational outliers."
+        "Prefer this focused tool over open_file_dashboard whenever you only need statistical or "
+        "ML outlier detection on a single mounted table (call ingest_workspace_files first if "
+        "user files are not loaded). Runs scikit-learn IsolationForest on table_name (auto-"
+        "selecting the primary numeric value_column and label_column when omitted) using the "
+        "contamination rate (default 0.05 = ~5% outliers). Strictly read-only; returns top flagged "
+        "outliers with reasons plus structured DashboardSnapshot with anomalies (anomaly_count, "
+        "total_rows, mean, std, points)."
     ),
     annotations=ToolAnnotations(
         title="Detect ML Anomalies (IsolationForest)",
@@ -292,10 +369,22 @@ def reconcile_cross_files(
     meta=INLINE_META,
 )
 def detect_data_anomalies(
-    table_name: str,
-    value_column: str | None = None,
-    label_column: str | None = None,
-    contamination: float = 0.05,
+    table_name: Annotated[
+        str,
+        Field(description="Exact name of the mounted DuckDB table to scan for outliers."),
+    ],
+    value_column: Annotated[
+        str | None,
+        Field(description="Optional numeric column to analyze (auto-detected if omitted)."),
+    ] = None,
+    label_column: Annotated[
+        str | None,
+        Field(description="Optional row label/identifier column for readable outlier output."),
+    ] = None,
+    contamination: Annotated[
+        float,
+        Field(description="Expected proportion of anomalies in the dataset (default: 0.05)."),
+    ] = 0.05,
 ) -> CallToolResult:
     eng = get_engine()
     an = eng.detect_anomalies(
@@ -319,8 +408,12 @@ def detect_data_anomalies(
     name="query_workspace_sql",
     title="Run Read-Only DuckDB SQL",
     description=(
-        "Execute a strictly read-only DuckDB SQL query (SELECT / WITH / DESCRIBE / SUMMARIZE) "
-        "across any mounted Excel, CSV, JSON, Parquet, PDF, or Word tables."
+        "Prefer this focused tool over open_file_dashboard whenever you need custom ad-hoc "
+        "aggregations, joins, or filtering across mounted tables (call ingest_workspace_files "
+        "first if user files are not loaded). Executes strictly read-only DuckDB SQL (allows "
+        "SELECT, WITH, DESCRIBE, and SUMMARIZE only; blocks DDL, writes, multi-statements, and "
+        "external file functions) capped at max_rows. Returns row/column summary plus structured "
+        "DashboardSnapshot and sqlResult (sql, columns, rows, row_count, truncated, elapsed_ms)."
     ),
     annotations=ToolAnnotations(
         title="Run Read-Only DuckDB SQL",
@@ -331,7 +424,21 @@ def detect_data_anomalies(
     ),
     meta=INLINE_META,
 )
-def query_workspace_sql(sql: str, max_rows: int = 100) -> CallToolResult:
+def query_workspace_sql(
+    sql: Annotated[
+        str,
+        Field(
+            description=(
+                "Read-only DuckDB SQL statement (SELECT, WITH, DESCRIBE, or SUMMARIZE) "
+                "referencing mounted workspace table names."
+            )
+        ),
+    ],
+    max_rows: Annotated[
+        int,
+        Field(description="Maximum number of result rows to return (default: 100)."),
+    ] = 100,
+) -> CallToolResult:
     eng = get_engine()
     res = eng.query_sql(sql, max_rows=max_rows)
     snap = eng.snapshot()
@@ -346,8 +453,13 @@ def query_workspace_sql(sql: str, max_rows: int = 100) -> CallToolResult:
     name="compare_documents",
     title="Compare Two Documents & Numeric Shifts",
     description=(
-        "Compare two ingested Word, PDF, or text documents clause-by-clause and surface "
-        "exact changed numbers, percentages, currencies, and contract durations."
+        "Prefer this focused tool over open_file_dashboard whenever you only need clause-by-clause "
+        "text, contract, or policy diffing between two already-mounted Word, PDF, or text "
+        "documents (do not use for tabular CSV/Excel row reconciliation — use "
+        "reconcile_cross_files instead). Surfaces exact changed currencies, percentages, "
+        "durations, and numeric shifts. Strictly read-only; returns diff summary plus structured "
+        "DashboardSnapshot with document_diff (similarity_pct, modified_count, added_count, "
+        "removed_count, numeric_changes, clause_changes)."
     ),
     annotations=ToolAnnotations(
         title="Compare Two Documents & Numeric Shifts",
@@ -358,7 +470,16 @@ def query_workspace_sql(sql: str, max_rows: int = 100) -> CallToolResult:
     ),
     meta=INLINE_META,
 )
-def compare_documents(left_doc: str, right_doc: str) -> CallToolResult:
+def compare_documents(
+    left_doc: Annotated[
+        str,
+        Field(description="Exact doc_id or filename of the baseline mounted document."),
+    ],
+    right_doc: Annotated[
+        str,
+        Field(description="Exact doc_id or filename of the updated mounted document."),
+    ],
+) -> CallToolResult:
     eng = get_engine()
     diff = eng.compare_documents(left_doc, right_doc)
     snap = eng.snapshot()
@@ -373,9 +494,27 @@ def compare_documents(left_doc: str, right_doc: str) -> CallToolResult:
 
 # ---- App-only interactive UI callbacks (hidden from model, callable by dashboard iframe) ----
 
+_APP_READONLY_ANNOTATIONS = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
 
-@mcp.tool(name="app_load_scenario", meta=APP_ONLY_META)
-def app_load_scenario(scenario: str = "procurement_audit") -> CallToolResult:
+
+@mcp.tool(
+    name="app_load_scenario",
+    title="UI Callback: Load Demo Scenario",
+    description="App-only UI callback (hidden from model) to load a built-in demo scenario inside the dashboard iframe.",
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
+def app_load_scenario(
+    scenario: Annotated[
+        str,
+        Field(description="Built-in scenario key ('procurement_audit', 'contract_diff', or 'expenses_forecast')."),
+    ] = "procurement_audit",
+) -> CallToolResult:
     from .samples import SCENARIOS, generate_scenario_files
 
     if scenario not in SCENARIOS:
@@ -387,7 +526,13 @@ def app_load_scenario(scenario: str = "procurement_audit") -> CallToolResult:
     return _tool_result_with_snapshot(f"Loaded scenario {scenario}", snap, extra={"isSample": True})
 
 
-@mcp.tool(name="app_clear_workspace", meta=APP_ONLY_META)
+@mcp.tool(
+    name="app_clear_workspace",
+    title="UI Callback: Clear In-Memory Workspace",
+    description="App-only UI callback (hidden from model) to reset the in-memory DuckDB workspace from the dashboard iframe.",
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
 def app_clear_workspace() -> CallToolResult:
     eng = _raw_engine()
     eng.reset(title="FileDashboard")
@@ -395,19 +540,36 @@ def app_clear_workspace() -> CallToolResult:
     return _tool_result_with_snapshot("Workspace cleared", snap, extra={"isSample": False})
 
 
-@mcp.tool(name="app_run_sql", meta=APP_ONLY_META)
-def app_run_sql(sql: str) -> CallToolResult:
+@mcp.tool(
+    name="app_run_sql",
+    title="UI Callback: Execute Read-Only SQL",
+    description="App-only UI callback (hidden from model) to execute read-only DuckDB SQL from the dashboard iframe.",
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
+def app_run_sql(
+    sql: Annotated[str, Field(description="Read-only DuckDB SQL query to run in the workspace.")],
+) -> CallToolResult:
     eng = get_engine()
     res = eng.query_sql(sql, max_rows=100)
     snap = eng.snapshot()
     return _tool_result_with_snapshot("SQL OK", snap, extra={"sqlResult": res.model_dump()})
 
 
-@mcp.tool(name="app_reconcile", meta=APP_ONLY_META)
+@mcp.tool(
+    name="app_reconcile",
+    title="UI Callback: Reconcile Mounted Tables",
+    description="App-only UI callback (hidden from model) to re-run table reconciliation from the dashboard iframe.",
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
 def app_reconcile(
-    left_table: str,
-    right_table: str,
-    variance_flag_pct: float = 8.0,
+    left_table: Annotated[str, Field(description="Baseline mounted table name.")],
+    right_table: Annotated[str, Field(description="Comparison mounted table name.")],
+    variance_flag_pct: Annotated[
+        float,
+        Field(description="Percentage variance flag threshold (default: 8.0)."),
+    ] = 8.0,
 ) -> CallToolResult:
     eng = get_engine()
     eng.reconcile_tables(left_table, right_table, variance_flag_pct=variance_flag_pct)
@@ -415,11 +577,20 @@ def app_reconcile(
     return _tool_result_with_snapshot("Reconciled", snap)
 
 
-@mcp.tool(name="app_detect_anomalies", meta=APP_ONLY_META)
+@mcp.tool(
+    name="app_detect_anomalies",
+    title="UI Callback: Detect ML Anomalies",
+    description="App-only UI callback (hidden from model) to re-run IsolationForest anomaly scanning from the dashboard iframe.",
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
 def app_detect_anomalies(
-    table_name: str,
-    value_column: str | None = None,
-    contamination: float = 0.05,
+    table_name: Annotated[str, Field(description="Mounted table name to scan.")],
+    value_column: Annotated[str | None, Field(description="Optional numeric column name.")] = None,
+    contamination: Annotated[
+        float,
+        Field(description="Expected anomaly proportion (default: 0.05)."),
+    ] = 0.05,
 ) -> CallToolResult:
     eng = get_engine()
     eng.detect_anomalies(table_name=table_name, value_column=value_column, contamination=contamination)

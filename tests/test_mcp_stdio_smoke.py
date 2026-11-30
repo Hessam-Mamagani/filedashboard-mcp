@@ -91,6 +91,9 @@ def test_mcp_stdio_handshake_resources_annotations_and_default_call():
         assert ann.get("readOnlyHint") is True
         assert ann.get("destructiveHint") is False
         assert ann.get("openWorldHint") is False
+        props = (tools[name].get("inputSchema") or {}).get("properties") or {}
+        for param_name, param_schema in props.items():
+            assert param_schema.get("description"), f"Missing description on {name}.{param_name}"
 
     entrypoints = (
         tools["open_file_dashboard"].get("_meta", {})

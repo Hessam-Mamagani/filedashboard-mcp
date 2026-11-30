@@ -60,4 +60,4 @@ uv run ruff check src tests
 
 ## License
 
-Dual-licensed under **GNU AGPL-3.0-only** ([LICENSE](./LICENSE)) and a **Commercial License** ([COMMERCIAL_LICENSE.md](./COMMERCIAL_LICENSE.md)).
+Dual-licensed under **GNU AGPL-3.0-only** ([LICENSE](https://github.com/Hessam-Mamagani/filedashboard-mcp/blob/main/LICENSE)) and a **Commercial License** ([COMMERCIAL_LICENSE.md](https://github.com/Hessam-Mamagani/filedashboard-mcp/blob/main/COMMERCIAL_LICENSE.md)).
