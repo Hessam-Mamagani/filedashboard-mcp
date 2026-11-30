@@ -2,7 +2,9 @@
 
 # FileDashboard MCP
 
-[![Glama MCP Server](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp/badge)](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp)
+[![Glama MCP Server](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Hessam-Mamagani/filedashboard-mcp)
+[![PyPI version](https://img.shields.io/pypi/v/filedashboard-mcp?style=flat-square&color=3b82f6&label=PyPI)](https://pypi.org/project/filedashboard-mcp/)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-10b981?style=flat-square)](https://github.com/Hessam-Mamagani/filedashboard-mcp/blob/main/LICENSE)
 
 Privacy-first Python **SEP-1865 MCP App** and local web dashboard that turns messy **Excel, CSV, JSON, Parquet, PDF, Word (`.docx`), and TXT/MD** files into interactive visual comparison dashboards, ML anomaly plots, trend forecasts, and strictly read-only **DuckDB SQL** — with automatic local **GDPR / KVKK PII masking** so sensitive data never leaves your machine.
 
