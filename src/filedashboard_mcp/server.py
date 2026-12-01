@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from . import __version__
 
@@ -500,6 +501,63 @@ _APP_READONLY_ANNOTATIONS = ToolAnnotations(
     idempotentHint=True,
     openWorldHint=False,
 )
+
+_MAX_UPLOAD_FILE_BYTES = 25 * 1024 * 1024  # 25 MiB per file
+_MAX_UPLOAD_TOTAL_BYTES = 50 * 1024 * 1024  # 50 MiB combined
+
+
+class UploadedFilePayload(BaseModel):
+    name: str = Field(description="Filename including extension (e.g. 'orders.xlsx', 'quote.pdf').")
+    content_base64: str = Field(description="Base64-encoded raw file bytes.")
+
+
+@mcp.tool(
+    name="app_ingest_files",
+    title="UI Callback: Ingest Uploaded Local Files",
+    description=(
+        "App-only UI callback (hidden from model) to ingest one or more user-selected local files "
+        "(base64-encoded bytes) directly from the SEP-1865 dashboard iframe into the in-memory "
+        "DuckDB workspace with automatic GDPR/KVKK PII masking."
+    ),
+    annotations=_APP_READONLY_ANNOTATIONS,
+    meta=APP_ONLY_META,
+)
+def app_ingest_files(
+    files: Annotated[
+        list[UploadedFilePayload],
+        Field(description="One or more uploaded files with filename and base64-encoded raw bytes."),
+    ],
+    reset_workspace: Annotated[
+        bool,
+        Field(description="When True (default), clears existing tables/docs before loading; False appends."),
+    ] = True,
+) -> CallToolResult:
+    if not files:
+        raise ValueError("No files were provided for ingestion.")
+
+    decoded: list[tuple[str, bytes]] = []
+    total_bytes = 0
+    for item in files:
+        safe_name = Path(item.name).name.strip() or "uploaded_file"
+        try:
+            raw = base64.b64decode(item.content_base64, validate=True)
+        except Exception as exc:
+            raise ValueError(f"Invalid base64 payload for '{safe_name}'.") from exc
+        if len(raw) > _MAX_UPLOAD_FILE_BYTES:
+            raise ValueError(f"File '{safe_name}' exceeds the 25 MB per-file upload limit.")
+        total_bytes += len(raw)
+        if total_bytes > _MAX_UPLOAD_TOTAL_BYTES:
+            raise ValueError("Combined upload exceeds the 50 MB workspace limit.")
+        decoded.append((safe_name, raw))
+
+    eng = _raw_engine()
+    res = eng.ingest_file_bytes(decoded, reset_workspace=reset_workspace, title="My Local Files")
+    snap = eng.snapshot()
+    summary = (
+        f"Uploaded {len(decoded)} file(s) -> {len(res.tables)} table(s), "
+        f"{len(res.documents)} document(s) in {res.elapsed_ms}ms."
+    )
+    return _tool_result_with_snapshot(summary, snap, extra={"isSample": False})
 
 
 @mcp.tool(

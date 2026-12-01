@@ -518,7 +518,7 @@
       <button id="btnStartFresh" class="btn"></button>
     </div>
 
-    <!-- Clean Upload Strip (Web Mode) -->
+    <!-- Unified Drag-and-Drop Upload Strip (works in BOTH SEP-1865 MCP App & Local Web Mode) -->
     <section id="uploadSection" class="upload-strip">
       <div class="upload-left">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
@@ -544,10 +544,11 @@
         </select>
         <input id="fileInput" type="file" multiple accept=".csv,.tsv,.xlsx,.xlsm,.json,.jsonl,.parquet,.pdf,.docx,.txt,.md" class="hidden" />
         <button id="btnPickFiles" class="btn btn-primary"></button>
+        <button id="btnClearBar" class="btn"></button>
       </div>
     </section>
 
-    <!-- MCP Scenario Picker (shown inside Antigravity / Claude iframe instead of upload strip) -->
+    <!-- Legacy MCP Scenario Bar (kept hidden; unified uploadSection handles both modes) -->
     <section id="mcpBar" class="upload-strip hidden">
       <div class="upload-left">
         <span class="badge badge-accent">SEP-1865 MCP App</span>
@@ -915,6 +916,7 @@
       $('uploadTitle').textContent = t('uploadTitle');
       $('uploadSub').textContent = t('uploadSub');
       $('btnPickFiles').textContent = t('uploadBtn');
+      if ($('btnClearBar')) $('btnClearBar').textContent = t('clearBtn');
       if ($('lblAddMode')) $('lblAddMode').textContent = t('addModeLabel');
       $('optSamplePlaceholder').textContent = t('samplePlaceholder');
       $('optSample1').textContent = t('sample1');
@@ -944,7 +946,7 @@
     $('shieldBtn').addEventListener('click', () => openView('privacy'));
 
     // ---- SEP-1865 MCP JSON-RPC Bridge ----
-    function mcpRequest(method, params) {
+    function mcpRequest(method, params, timeoutMs = 18000) {
       return new Promise((resolve, reject) => {
         const id = state.rpcId++;
         state.pendingRpc.set(id, { resolve, reject });
@@ -954,7 +956,7 @@
             state.pendingRpc.delete(id);
             reject(new Error('MCP host timeout'));
           }
-        }, 18000);
+        }, timeoutMs);
       });
     }
 
@@ -987,11 +989,11 @@
     });
 
     async function initMcpHost() {
-      $('uploadSection').classList.add('hidden');
-      $('mcpBar').classList.remove('hidden');
+      $('uploadSection').classList.remove('hidden');
+      $('mcpBar').classList.add('hidden');
       try {
         const res = await mcpRequest('ui/initialize', {
-          appInfo: { name: 'FileDashboard MCP', version: '0.1.0' },
+          appInfo: { name: 'FileDashboard MCP', version: '1.0.1' },
           appCapabilities: {},
           protocolVersion: '2026-01-26',
         });
@@ -1118,20 +1120,59 @@
       }
     }
 
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error('Failed to read file: ' + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function uploadUserFiles(fileList) {
       if (!fileList || !fileList.length) return;
-      const fd = new FormData();
-      for (const f of fileList) fd.append('files', f);
       const appendMode = $('chkAppend') && $('chkAppend').checked;
-      fd.append('reset', appendMode ? 'false' : 'true');
       showToast(t('uploading', { n: fileList.length }));
       try {
-        const r = await fetch('/api/upload', { method: 'POST', body: fd });
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.detail || 'Upload failed');
-        applySnapshot(data);
-        openView('dashboard');
-        showToast(t('uploadDone'));
+        if (state.isMcpHost && state.mcpReady) {
+          const maxFileBytes = 25 * 1024 * 1024;
+          const payload = [];
+          for (const f of fileList) {
+            if (f.size > maxFileBytes) {
+              throw new Error(`${f.name} exceeds 25 MB limit. Ask AI to pass its file path directly via ingest_workspace_files.`);
+            }
+            payload.push({ name: f.name, content_base64: await fileToBase64(f) });
+          }
+          const res = await mcpRequest(
+            'tools/call',
+            {
+              name: 'app_ingest_files',
+              arguments: { files: payload, reset_workspace: !appendMode },
+            },
+            60000
+          );
+          if (res && res.isError) {
+            throw new Error((res.content && res.content[0] && res.content[0].text) || 'Upload failed');
+          }
+          const sc = res && (res.structuredContent || res.structured_content);
+          if (sc) applySnapshot(sc);
+          openView('dashboard');
+          showToast(t('uploadDone'));
+        } else {
+          const fd = new FormData();
+          for (const f of fileList) fd.append('files', f);
+          fd.append('reset', appendMode ? 'false' : 'true');
+          const r = await fetch('/api/upload', { method: 'POST', body: fd });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.detail || 'Upload failed');
+          applySnapshot(data);
+          openView('dashboard');
+          showToast(t('uploadDone'));
+        }
       } catch (err) {
         showToast(err.message);
       }
@@ -1156,6 +1197,7 @@
     $('mcpScenarioSelect').addEventListener('change', (e) => callScenario(e.target.value));
     $('btnStartFresh').addEventListener('click', callClear);
     $('btnMcpClear').addEventListener('click', callClear);
+    if ($('btnClearBar')) $('btnClearBar').addEventListener('click', callClear);
 
     const dz = $('uploadSection');
     const fi = $('fileInput');

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 import sys
@@ -67,10 +68,29 @@ def test_mcp_stdio_handshake_resources_annotations_and_default_call():
                 "method": "tools/call",
                 "params": {"name": "open_file_dashboard", "arguments": {}},
             },
+            {
+                "jsonrpc": "2.0",
+                "id": 6,
+                "method": "tools/call",
+                "params": {
+                    "name": "app_ingest_files",
+                    "arguments": {
+                        "files": [
+                            {
+                                "name": "uploaded_orders.csv",
+                                "content_base64": base64.b64encode(
+                                    b"item,contact,amount\nValve A,alice@example.com,1200\nValve B,bob@example.com,1850\n"
+                                ).decode("ascii"),
+                            }
+                        ],
+                        "reset_workspace": True,
+                    },
+                },
+            },
         ]
     )
     by_id = {r["id"]: r for r in responses}
-    assert set(by_id.keys()) == {1, 2, 3, 4, 5}
+    assert set(by_id.keys()) == {1, 2, 3, 4, 5, 6}
 
     # 1. Server info
     assert by_id[1]["result"]["serverInfo"]["name"] == "filedashboard-mcp"
@@ -107,9 +127,10 @@ def test_mcp_stdio_handshake_resources_annotations_and_default_call():
     ui_res = next(r for r in resources if r["uri"] == "ui://filedashboard/dashboard.html")
     assert ui_res["mimeType"] == "text/html;profile=mcp-app"
 
-    # 4. Resource HTML content readable & non-empty
+    # 4. Resource HTML content readable & supports direct MCP upload
     contents = by_id[4]["result"]["contents"]
     assert contents and "FileDashboard" in contents[0]["text"]
+    assert "app_ingest_files" in contents[0]["text"]
 
     # 5. Default {} call returns clean structured snapshot
     call_res = by_id[5]["result"]
@@ -117,3 +138,11 @@ def test_mcp_stdio_handshake_resources_annotations_and_default_call():
     sc = call_res["structuredContent"]
     assert sc["mode"] == "reconciliation"
     assert sc["pii_summary"]["total_masked"] > 0
+
+    # 6. Direct MCP App file upload (base64 -> local DuckDB + PII masking)
+    up_res = by_id[6]["result"]
+    assert not up_res.get("isError")
+    up_sc = up_res["structuredContent"]
+    assert up_sc["isSample"] is False
+    assert any(tb["source_file"] == "uploaded_orders.csv" for tb in up_sc["tables"])
+    assert up_sc["pii_summary"]["total_masked"] >= 2
