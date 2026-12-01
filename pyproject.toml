@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "filedashboard-mcp"
-version = "1.0.0"
+version = "1.0.1"
 description = "Privacy-first Excel, CSV, PDF & Word visual comparison, ML anomaly & DuckDB SQL SEP-1865 MCP App"
 readme = "README.md"
 requires-python = ">=3.11"

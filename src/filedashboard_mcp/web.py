@@ -14,7 +14,7 @@ from .server import load_dashboard_html
 
 app = FastAPI(
     title="FileDashboard MCP — Privacy-First Data & Document Cockpit",
-    version="1.0.0",
+    version="1.0.1",
 )
 
 _web_engine = WorkspaceEngine(pii_enabled=True)
@@ -71,7 +71,7 @@ def serve_dashboard() -> HTMLResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "filedashboard-mcp", "version": "1.0.0"}
+    return {"status": "ok", "service": "filedashboard-mcp", "version": "1.0.1"}
 
 
 @app.get("/api/scenarios")

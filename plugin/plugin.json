@@ -1,7 +1,7 @@
 {
   "name": "filedashboard-mcp",
   "displayName": "FileDashboard MCP",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn messy Excel, CSV, PDF, Word, JSON, and Parquet files into local privacy-first visual comparison dashboards, ML anomaly charts, trend forecasts, and verified DuckDB SQL.",
   "author": {
     "name": "Hessam Mamagani",

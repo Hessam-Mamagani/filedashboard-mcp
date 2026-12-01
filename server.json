@@ -3,7 +3,7 @@
   "name": "io.github.Hessam-Mamagani/filedashboard-mcp",
   "title": "FileDashboard MCP",
   "description": "Privacy-first Excel, CSV, PDF & Word visual comparison, ML anomaly & DuckDB SQL SEP-1865 MCP App",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://hessam-mamagani.github.io",
   "repository": {
     "url": "https://github.com/Hessam-Mamagani/filedashboard-mcp",
@@ -14,7 +14,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "filedashboard-mcp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
