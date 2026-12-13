@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes @modelcontextprotocol/inspector ./.venv/Scripts/filedashboard-mcp.exe"
+  }
+}
